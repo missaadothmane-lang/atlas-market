@@ -1,0 +1,29 @@
+[
+  {
+    "metric": {
+      "namespace": "production"
+    },
+    "value": [
+      1798743601.717,
+      "1"
+    ]
+  },
+  {
+    "metric": {
+      "namespace": "recette"
+    },
+    "value": [
+      1798743601.717,
+      "1"
+    ]
+  },
+  {
+    "metric": {
+      "namespace": "dev"
+    },
+    "value": [
+      1798743601.717,
+      "1"
+    ]
+  }
+]

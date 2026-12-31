@@ -1,0 +1,5 @@
+Retour arrière vérifié en 2 s, cible atlas-market:6a860c9fefa3d89a5e5ab75fc6b6e731f446f4c3
+REVISION	UPDATED                 	STATUS    	CHART      	APP VERSION	DESCRIPTION     
+1       	Thu Dec 31 18:58:34 2026	superseded	atlas-1.0.0	           	Install complete
+2       	Thu Dec 31 18:58:49 2026	superseded	atlas-1.0.0	           	Upgrade complete
+3       	Thu Dec 31 18:58:52 2026	deployed  	atlas-1.0.0	           	Rollback to 1   

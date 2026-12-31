@@ -1,0 +1,9 @@
+Atlas Market · Exploitation
+Disponibilité · cible 99,5 %
+Latence p95 · cible 300 ms
+CPU
+Mémoire
+Erreurs serveur
+Requêtes par seconde
+Flux Loki en recette
+3

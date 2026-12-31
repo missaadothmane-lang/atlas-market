@@ -1,0 +1,28 @@
+NAMESPACE    NAME                              CLASS     HOSTS                   ADDRESS      PORTS     AGE
+dev          ingress.networking.k8s.io/atlas   traefik   dev.atlas.test          172.18.0.2   80, 443   23s
+production   ingress.networking.k8s.io/atlas   traefik   production.atlas.test   172.18.0.2   80, 443   6s
+recette      ingress.networking.k8s.io/atlas   traefik   recette.atlas.test      172.18.0.2   80, 443   14s
+
+NAMESPACE     NAME                                                  READY   UP-TO-DATE   AVAILABLE   AGE
+dev           deployment.apps/atlas                                 1/1     1            1           23s
+kube-system   deployment.apps/coredns                               1/1     1            1           2m56s
+kube-system   deployment.apps/local-path-provisioner                1/1     1            1           2m56s
+kube-system   deployment.apps/metrics-server                        1/1     1            1           2m55s
+kube-system   deployment.apps/traefik                               1/1     1            1           2m21s
+monitoring    deployment.apps/alloy                                 1/1     1            1           43s
+monitoring    deployment.apps/watch-grafana                         1/1     1            1           2m22s
+monitoring    deployment.apps/watch-kube-prometheus-stac-operator   1/1     1            1           2m22s
+monitoring    deployment.apps/watch-kube-state-metrics              1/1     1            1           2m22s
+production    deployment.apps/atlas                                 1/1     1            1           6s
+recette       deployment.apps/atlas                                 1/1     1            1           14s
+
+NAMESPACE    NAME                                        REFERENCE          TARGETS              MINPODS   MAXPODS   REPLICAS   AGE
+dev          horizontalpodautoscaler.autoscaling/atlas   Deployment/atlas   cpu: <unknown>/65%   1         3         1          23s
+production   horizontalpodautoscaler.autoscaling/atlas   Deployment/atlas   cpu: <unknown>/65%   1         3         0          6s
+recette      horizontalpodautoscaler.autoscaling/atlas   Deployment/atlas   cpu: <unknown>/65%   1         3         0          14s
+
+NAMESPACE    NAME                                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+dev          persistentvolumeclaim/market           Bound    pvc-1bcdfa39-8f9a-48e5-ac9c-e669102d2905   2Gi        RWO            local-path     <unset>                 23s
+monitoring   persistentvolumeclaim/storage-loki-0   Bound    pvc-53736aab-4ffb-47a4-bb71-fb36c1d8a49c   5Gi        RWO            local-path     <unset>                 108s
+production   persistentvolumeclaim/market           Bound    pvc-8d5c307c-5d5c-4136-8cf8-7d75f4632e09   2Gi        RWO            local-path     <unset>                 6s
+recette      persistentvolumeclaim/market           Bound    pvc-2dc81458-8ef3-4f13-a7ce-a9cd5867d43a   2Gi        RWO            local-path     <unset>                 14s

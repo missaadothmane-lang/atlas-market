@@ -7,3 +7,10 @@ Le script scripts/lab importe dans K3s une image existante du dépôt GHCR et un
 Le contrôle Grafana interroge Prometheus pour les trois cibles et cherche des journaux de recette dans Loki. Le destinataire Slack est désactivé dans ce laboratoire. Le fichier docs/notifications.txt correspond à un récepteur local de test.
 
 Pour activer la protection de main avec les droits du propriétaire du dépôt, exécuter `bash scripts/protect-main` avec GitHub CLI authentifié. Cette règle impose une pull request et le contrôle verify, interdit la suppression et le push forcé, et autorise le travail individuel sans seconde approbation. Une branche déjà protégée reste inchangée.
+
+## Résultats archivés
+- [Premier test](https://github.com/missaadothmane-lang/atlas-market/actions/runs/53020147971) — rollback en 3 secondes.
+- [Second test](https://github.com/missaadothmane-lang/atlas-market/actions/runs/53020845453) — rollback en 2 secondes. [Mesures brutes](preuves/53020845453/mesures.json).
+- Le taux de succès des relevés en recette est de 83,3 % sur la courte fenêtre du second essai. La cible de 99,5 % reste à démontrer.
+
+![Tableau Grafana mesuré pendant le test Kubernetes](preuves/53020845453/Grafana.png)
