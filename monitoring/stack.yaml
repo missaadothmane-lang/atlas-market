@@ -8,8 +8,11 @@ grafana:
   additionalDataSources:
     - name: Loki
       type: loki
-      url: http://loki:3100
+      url: https://loki:3100
       access: proxy
+      jsonData: {tlsAuthWithCACert: true}
+      secureJsonData:
+        tlsCACert: __LOKI_CA__
 alertmanager:
   alertmanagerSpec:
     secrets: [atlas-slack]

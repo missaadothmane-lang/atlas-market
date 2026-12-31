@@ -5,10 +5,18 @@ helm repo add grafana https://grafana.github.io/helm-charts --force-update
 kubectl create ns monitoring --dry-run=client -o yaml | kubectl apply -f -
 k(){ kubectl -n monitoring "$@"; }
 k create secret generic atlas-slack --from-file=url="$SLACK_FILE" --dry-run=client -o yaml | k apply -f -
-install_chart(){ helm upgrade --install "$1" "$2" -n monitoring --version "$3" -f "monitoring/$4.yaml" --wait --timeout 12m; }
-install_chart watch prometheus-community/kube-prometheus-stack 72.6.2 stack
-install_chart loki grafana/loki 6.30.1 loki
-install_chart alloy grafana/alloy 1.0.1 alloy
+mkdir -p .private
+if [[ ! -s .private/loki.crt ]]; then
+  openssl req -new -x509 -nodes -newkey rsa:2048 -days 365 -subj /CN=loki -addext subjectAltName=DNS:loki \
+    -keyout .private/loki.key -out .private/loki.crt
+fi
+k create secret tls loki-tls --cert=.private/loki.crt --key=.private/loki.key --dry-run=client -o yaml | k apply -f -
+k create configmap loki-trust --from-file=ca.crt=.private/loki.crt --dry-run=client -o yaml | k apply -f -
+awk '/__LOKI_CA__/ {print "        tlsCACert: |"; while ((getline x < ".private/loki.crt") > 0) print "          " x; next} 1' monitoring/stack.yaml > .private/stack.yaml
+install_chart(){ helm upgrade --install "$1" "$2" -n monitoring --version "$3" -f "$4.yaml" --wait --timeout 12m; }
+install_chart watch prometheus-community/kube-prometheus-stack 72.6.2 .private/stack
+install_chart loki grafana/loki 6.30.1 monitoring/loki
+install_chart alloy grafana/alloy 1.0.1 monitoring/alloy
 k create configmap atlas-dashboard --from-file=atlas.json=monitoring/dashboard.json --dry-run=client -o yaml | k apply -f -
 k label configmap atlas-dashboard grafana_dashboard=1 --overwrite
 {

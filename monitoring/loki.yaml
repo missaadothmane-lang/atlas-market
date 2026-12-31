@@ -1,5 +1,11 @@
 deploymentMode: SingleBinary
 loki:
+  readinessProbe:
+    httpGet: {scheme: HTTPS, path: /ready, port: http-metrics}
+  server:
+    http_tls_config:
+      cert_file: /tls/tls.crt
+      key_file: /tls/tls.key
   auth_enabled: false
   commonConfig: {replication_factor: 1}
   storage: {type: filesystem}
@@ -12,6 +18,11 @@ loki:
         index: {prefix: index_, period: 24h}
 singleBinary:
   replicas: 1
+  extraVolumes:
+    - name: tls
+      secret: {secretName: loki-tls}
+  extraVolumeMounts:
+    - {name: tls, mountPath: /tls, readOnly: true}
   persistence: {enabled: true, size: 5Gi}
 read: {replicas: 0}
 write: {replicas: 0}
@@ -19,3 +30,5 @@ backend: {replicas: 0}
 gateway: {enabled: false}
 chunksCache: {enabled: false}
 resultsCache: {enabled: false}
+test: {enabled: false}
+lokiCanary: {enabled: false}

@@ -1,6 +1,13 @@
 controller:
   type: deployment
+  volumes:
+    extra:
+      - name: trust
+        configMap: {name: loki-trust}
 alloy:
+  mounts:
+    extra:
+      - {name: trust, mountPath: /trust, readOnly: true}
   configMap:
     content: |
       discovery.kubernetes "pods" {
@@ -31,6 +38,9 @@ alloy:
       }
       loki.write "local" {
         endpoint {
-          url = "http://loki:3100/loki/api/v1/push"
+          url = "https://loki:3100/loki/api/v1/push"
+          tls_config {
+            ca_file = "/trust/ca.crt"
+          }
         }
       }
