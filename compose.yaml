@@ -1,0 +1,31 @@
+name: atlas-emsi
+x-atlas: &atlas
+  image: atlas-market:poste
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/readyz',timeout=2)"]
+    interval: 10s
+    timeout: 4s
+    retries: 5
+    start_period: 5s
+services:
+  dev:
+    <<: *atlas
+    build: .
+    ports: ["127.0.0.1:3201:8000"]
+    volumes: ["dev:/data"]
+  recette:
+    <<: *atlas
+    ports: ["127.0.0.1:3202:8000"]
+    volumes: ["recette:/data"]
+  production:
+    <<: *atlas
+    ports: ["127.0.0.1:3203:8000"]
+    volumes: ["production:/data"]
+volumes:
+  dev: {}
+  recette: {}
+  production: {}

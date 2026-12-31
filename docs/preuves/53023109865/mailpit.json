@@ -1,0 +1,47 @@
+{
+  "seconds": 15.07,
+  "messages": [
+    {
+      "Subject": "Atlas / AtlasErreurs / test-smtp",
+      "Created": "2026-12-31T19:15:01.06Z",
+      "From": {
+        "Name": "",
+        "Address": "alertmanager@atlas.test"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "supervision@atlas.test"
+        }
+      ]
+    },
+    {
+      "Subject": "Atlas / AtlasIndisponible / test-smtp",
+      "Created": "2026-12-31T19:15:01.059Z",
+      "From": {
+        "Name": "",
+        "Address": "alertmanager@atlas.test"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "supervision@atlas.test"
+        }
+      ]
+    },
+    {
+      "Subject": "Atlas / AtlasLent / test-smtp",
+      "Created": "2026-12-31T19:15:01.059Z",
+      "From": {
+        "Name": "",
+        "Address": "alertmanager@atlas.test"
+      },
+      "To": [
+        {
+          "Name": "",
+          "Address": "supervision@atlas.test"
+        }
+      ]
+    }
+  ]
+}

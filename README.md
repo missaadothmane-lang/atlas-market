@@ -6,7 +6,25 @@
 
 Une supérette doit éviter les ruptures et les erreurs de caisse. Atlas Market centralise les réceptions et les ventes. Docker reproduit le serveur et GitHub Actions vérifie le fonctionnement avant publication de l’image.
 
-## Lancement dans le dossier extrait
+## Démarrage gratuit sur Windows
+Extraire le ZIP, démarrer Docker Desktop en mode conteneurs Linux et ouvrir **Demarrer.cmd**. Trois instances disposent chacune de leur base. Utiliser les noms distincts ci-dessous pour séparer les cookies dans Chrome ou Edge.
+
+| Environnement | Adresse locale |
+|---|---|
+| Développement | http://dev.localhost:3201 |
+| Recette | http://recette.localhost:3202 |
+| Production simulée | http://production.localhost:3203 |
+
+Chaque instance demande son mot de passe admin au premier démarrage. Les services redémarrent avec Docker sauf arrêt volontaire. Pour les arrêter, lancer `docker compose stop`. Relancer le fichier CMD les réactive. Préserver les volumes. Ces adresses restent locales au PC. La démonstration K3s est distincte, voir docs/LAB.md.
+
+Sous Linux ou WSL, lancer les deux mêmes commandes depuis la racine.
+
+```bash
+docker compose build dev
+docker compose up -d --no-build --pull never --wait
+```
+
+## Variante Docker à une seule instance
 ```sh
 docker build -t atlas-market .
 docker run -d --name atlas -p 127.0.0.1:3000:8000 -v atlas-data:/data atlas-market

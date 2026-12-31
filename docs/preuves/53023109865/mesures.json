@@ -1,0 +1,176 @@
+{
+  "Disponibilité · cible 99,5 %": [
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.95,
+        "100"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.95,
+        "100"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.95,
+        "100"
+      ]
+    }
+  ],
+  "Latence p95 · cible 300 ms": [
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.957,
+        "0.009499999999999998"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.957,
+        "0.009499999999999998"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.957,
+        "0.0095"
+      ]
+    }
+  ],
+  "CPU": [
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.964,
+        "0.0027623547226209907"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.964,
+        "0.010025018555653893"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.964,
+        "0.0023701749999999995"
+      ]
+    }
+  ],
+  "Mémoire": [
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.971,
+        "16576512"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.971,
+        "16302080"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.971,
+        "16293888"
+      ]
+    }
+  ],
+  "Erreurs serveur": [
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.977,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.977,
+        "0"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.977,
+        "0"
+      ]
+    }
+  ],
+  "Requêtes par seconde": [
+    {
+      "metric": {
+        "namespace": "recette"
+      },
+      "value": [
+        1798744571.984,
+        "0.1408374074074074"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "dev"
+      },
+      "value": [
+        1798744571.984,
+        "0.14561666666666664"
+      ]
+    },
+    {
+      "metric": {
+        "namespace": "production"
+      },
+      "value": [
+        1798744571.984,
+        "0.12365555555555555"
+      ]
+    }
+  ]
+}
