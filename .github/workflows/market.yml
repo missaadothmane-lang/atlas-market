@@ -1,0 +1,30 @@
+name: Atlas Market
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  market:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: docker build -t atlas-market .
+      - run: |
+          docker run -d -p 127.0.0.1:3091:8000 atlas-market
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python demo.py
+      - name: Publier sur Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          TOKEN: ${{ secrets.DOCKER_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
+          docker tag atlas-market "$USERNAME/atlas-market:$GITHUB_SHA"
+          docker tag atlas-market "$USERNAME/atlas-market:latest"
+          docker push "$USERNAME/atlas-market:$GITHUB_SHA"
+          docker push "$USERNAME/atlas-market:latest"
