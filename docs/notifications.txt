@@ -1,0 +1,4 @@
+AtlasIndisponible OK
+AtlasLent OK
+AtlasErreurs OK
+Local Slack-compatible receiver, 15.0s
