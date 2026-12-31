@@ -102,8 +102,8 @@ def digest(password,salt):
     return hashlib.pbkdf2_hmac('sha256',password.encode(),salt,600000)
 
 def password_set(db,user,password):
-    if not isinstance(password,str) or not 12<=len(password.strip())<=128:
-        raise ValueError('Choisissez entre 12 et 128 caractères.')
+    if not isinstance(password,str) or not 8<=len(password.strip())<=128:
+        raise ValueError('Choisissez entre 8 et 128 caractères.')
     salt=secrets.token_bytes(16)
     db.execute('INSERT OR REPLACE INTO users VALUES(?,?,?)',(user,salt,digest(password,salt)))
     for key,(name,_) in list(sessions.items()):

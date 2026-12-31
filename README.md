@@ -43,7 +43,7 @@ git push -u origin main
 Voir Actions. Le pipeline teste le code et l’image sur les push et pull requests. Après succès sur main, il publie deux tags Docker Hub, latest et le SHA du commit.
 
 ## Comptes et sécurité
-Au premier accès privé, créer le mot de passe admin (12 à 128 caractères). La première personne ayant accès à une installation vierge peut configurer le compte. Ne pas exposer le service avant cette étape. Chaque installation possède ses propres comptes. Conserver le mot de passe dans un gestionnaire, sans récupération par email.
+Au premier accès privé, créer le mot de passe admin (8 à 128 caractères). La première personne ayant accès à une installation vierge peut configurer le compte. Ne pas exposer le service avant cette étape. Chaque installation possède ses propres comptes. Conserver le mot de passe dans un gestionnaire, sans récupération par email.
 
 Depuis Accès, le responsable peut définir ou remplacer le mot de passe Caisse ou Administrateur. La caisse peut vendre et consulter les ventes de son compte. Les coûts, marges, fournisseurs, achats et modifications du catalogue sont réservés au responsable. Les mots de passe sont hachés avec PBKDF2-HMAC-SHA256 et un sel aléatoire. Cinq échecs par compte en une minute déclenchent une limitation temporaire. Les sessions en mémoire expirent après huit heures ou au redémarrage. Sur HTTPS ajouter -e HTTPS_ONLY=1 à docker run. Garder le serveur sur une machine privée pour cette démonstration.
 

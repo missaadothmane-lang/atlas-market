@@ -30,7 +30,7 @@ function login(setup){
  $('#account').innerHTML=''
  D=P=S=O=L=null
  cart={};client='';page=0
- main.innerHTML='<div class="box login"><small>ATLAS MARKET · ACCÈS PRIVÉ</small><h1>'+(setup?'Créer le compte admin':'Connexion')+'</h1><form>'+(setup?'<p>Choisissez votre mot de passe administrateur (12 à 128 caractères).</p><input type="hidden" name="user" value="admin">':'<label>Compte<select name="user"><option value="admin">Administrateur</option><option value="caisse">Caisse</option></select></label>')+passInput.replace('current-password',setup?'new-password':'current-password')+(setup?'<label>Confirmer le mot de passe<input type="password" name="confirm" autocomplete="new-password" required></label>':'')+'<p id="error"></p><button class="primary">'+(setup?'Créer mon compte':'Se connecter')+'</button></form></div>'
+ main.innerHTML='<div class="box login"><small>ATLAS MARKET · ACCÈS PRIVÉ</small><h1>'+(setup?'Créer le compte admin':'Connexion')+'</h1><form>'+(setup?'<p>Choisissez votre mot de passe administrateur (8 à 128 caractères).</p><input type="hidden" name="user" value="admin">':'<label>Compte<select name="user"><option value="admin">Administrateur</option><option value="caisse">Caisse</option></select></label>')+passInput.replace('current-password',setup?'new-password':'current-password')+(setup?'<label>Confirmer le mot de passe<input type="password" name="confirm" autocomplete="new-password" required></label>':'')+'<p id="error"></p><button class="primary">'+(setup?'Créer mon compte':'Se connecter')+'</button></form></div>'
  $('form').onsubmit=async e=>{
   e.preventDefault()
   const d=Object.fromEntries(new FormData(e.target))
@@ -45,7 +45,7 @@ async function logout(){
  location.reload()
 }
 function accounts(){
- form('Gestion des accès','<label>Compte<select name="user"><option value="caisse">Caisse</option><option value="admin">Administrateur</option></select></label><small>Définir ou remplacer le mot de passe (12 caractères minimum). Les sessions du compte seront fermées.</small>'+passInput.replace('current-password','new-password')+'<label>Confirmation<input type="password" name="confirm" required autocomplete="new-password"></label>',d=>{
+ form('Gestion des accès','<label>Compte<select name="user"><option value="caisse">Caisse</option><option value="admin">Administrateur</option></select></label><small>Définir ou remplacer le mot de passe (8 caractères minimum). Les sessions du compte seront fermées.</small>'+passInput.replace('current-password','new-password')+'<label>Confirmation<input type="password" name="confirm" required autocomplete="new-password"></label>',d=>{
  if(d.password!==d.confirm){$('#error').textContent='Les mots de passe diffèrent.';return}
  post('/password',d)
  })
