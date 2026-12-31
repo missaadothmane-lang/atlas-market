@@ -1,0 +1,39 @@
+name: Laboratoire Kubernetes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/lab*', '.github/workflows/lab.yml', 'chart/**', 'monitoring/**', 'scripts/observe', 'scripts/environments']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  lab:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: azure/setup-helm@v4
+        with: {version: v3.17.3}
+      - name: Installer k3d
+        run: |
+          curl -fsSLo /tmp/k3d https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64
+          curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.8.3/checksums.txt | awk '$2=="k3d-linux-amd64" {print $1," /tmp/k3d"}' | sha256sum -c -
+          sudo install /tmp/k3d /usr/local/bin/k3d
+      - name: Tester trois environnements et le retour arrière
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+        run: bash scripts/lab
+      - name: Diagnostics
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide || true
+          kubectl get events -A --sort-by=.lastTimestamp | tail -30 || true
+          kubectl logs -n kube-system deploy/traefik --tail=12 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preuves-kubernetes
+          path: preuves/
+          retention-days: 14

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true ]] || { echo "Réservé au runner temporaire GitHub"; exit 2; }
+mkdir -p preuves .private
+export DOMAIN=atlas.test ATLAS_IP=127.0.0.1 SLACK_FILE="$PWD/.private/mock-url"
+printf 'http://127.0.0.1:1/local-only' > "$SLACK_FILE"
+export IMAGE="atlas-market:$GITHUB_SHA"
+old="ghcr.io/missaadothmane-lang/atlas-market:56d281661aae549e63ed653e9a4a1d16a9711fdb"
+echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+unset REGISTRY_TOKEN
+docker pull "$old"
+docker logout ghcr.io
+docker build -qt "$IMAGE" .
+k3d cluster create atlas --image rancher/k3s:v1.33.5-k3s1 -p '127.0.0.1:443:443@loadbalancer' --wait
+k3d image import "$IMAGE" "$old" -c atlas
+kubectl wait --for=condition=Ready nodes --all --timeout=2m
+bash scripts/observe
+bash scripts/environments
+kubectl get ingress,deploy,hpa,pvc -A | tee preuves/cluster.txt
+IMAGE="$old" bash scripts/deploy recette
+start=$SECONDS
+bash scripts/deploy recette rollback
+elapsed=$((SECONDS-start))
+actual=$(kubectl -n recette get deploy atlas -o jsonpath='{.spec.template.spec.containers[0].image}')
+[[ "$actual" == "$IMAGE" && $elapsed -lt 300 ]]
+echo "Retour arrière vérifié en $elapsed s, cible $actual" | tee preuves/rollback.txt
+helm history atlas -n recette >> preuves/rollback.txt
+kubectl -n monitoring port-forward svc/watch-grafana 3001:80 >/tmp/grafana-port 2>&1 &
+sleep 3
+for n in {1..20}; do
+  for ns in dev recette production; do
+    curl --cacert ".private/$ns/ca.crt" --resolve "$ns.$DOMAIN:443:127.0.0.1" -fsS "https://$ns.$DOMAIN/" >/dev/null
+  done
+  sleep 3
+done
+python scripts/lab-grafana.py

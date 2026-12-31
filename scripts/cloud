@@ -20,21 +20,4 @@ ansible-playbook -i "$ATLAS_IP," -u ubuntu --private-key "$SSH_KEY" \
 sed -i "s/127.0.0.1/$ATLAS_IP/g" "$KUBECONFIG"
 kubectl wait nodes --all --for=condition=Ready --timeout=180s
 bash scripts/observe
-for ns in dev recette production; do
-  dir=".private/$ns"
-  mkdir -p "$dir"
-  kubectl create namespace "$ns" --dry-run=client -o yaml | kubectl apply -f -
-  if [[ ! -s $dir/ca.crt ]]; then
-    openssl req -new -x509 -nodes -newkey rsa:3072 -days 730 -keyout "$dir/ca.key" -out "$dir/ca.crt" -subj "/CN=Atlas-$ns"
-    openssl req -new -nodes -newkey rsa:2048 -keyout "$dir/tls.key" -out "$dir/request" -subj "/CN=$ns.$DOMAIN"
-    openssl x509 -req -in "$dir/request" -CA "$dir/ca.crt" -CAkey "$dir/ca.key" -CAcreateserial -days 365 \
-      -extfile <(echo "subjectAltName=DNS:$ns.$DOMAIN") -out "$dir/tls.crt"
-  fi
-  [[ -s $dir/password ]] || openssl rand -hex 20 > "$dir/password"
-  secret(){ kubectl -n "$ns" create secret "$@" --dry-run=client -o yaml | kubectl apply -f -; }
-  secret generic atlas-admin --from-file=password="$dir/password"
-  secret generic atlas-ca --from-file=ca.crt="$dir/ca.crt"
-  secret tls atlas-tls --cert="$dir/tls.crt" --key="$dir/tls.key"
-  kubectl -n "$ns" apply -f infra/rbac.yaml
-  bash scripts/deploy "$ns"
-done
+bash scripts/environments
