@@ -56,7 +56,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python demo.py
       - name: Docker Hub
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCKER_USERNAME != ''
         env:
           USERNAME: ${{ vars.DOCKER_USERNAME }}
           TOKEN: ${{ secrets.DOCKER_TOKEN }}
@@ -66,7 +66,7 @@ jobs:
           docker push "$USERNAME/atlas-market:$GITHUB_SHA"
   recette:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCKER_USERNAME != '' && vars.ATLAS_IP != '' && vars.DOMAIN != ''
     uses: ./.github/workflows/release.yml
     with: {target: recette}
     secrets: inherit

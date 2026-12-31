@@ -62,3 +62,6 @@ python -m pip install coverage ruff bandit ansible-core
 bash scripts/check
 ```
 Pour les tests mobile et bureau, suivre la section Architecture et tests sur une base vide. Pour le cloud, lire docs/EXPLOITATION.md avant toute création de ressources payantes. Le dossier docs/coverage contient les résultats de la session locale.
+
+### Première publication
+Sans variable DOCKER_USERNAME, seules les vérifications CI sont déclenchées. Configurer DOCKER_USERNAME et DOCKER_TOKEN ensemble pour publier. Le déploiement en recette nécessite aussi les variables DOMAIN et ATLAS_IP, les secrets Kubernetes et le runner. Une vérification CI seule ne permet pas la promotion en production.
