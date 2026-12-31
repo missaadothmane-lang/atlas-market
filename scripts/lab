@@ -33,4 +33,5 @@ for n in {1..20}; do
   done
   sleep 3
 done
+pip install --quiet playwright==1.51.0
 python scripts/lab-grafana.py

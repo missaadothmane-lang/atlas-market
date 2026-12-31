@@ -20,3 +20,25 @@ assert logs
 print('Loki streams:',len(logs))
 with open('preuves/grafana.txt','w') as f:
     print(board['title'],*[p['title'] for p in board['panels']], 'Flux Loki en recette',len(logs),sep='\n',file=f)
+
+# Verify all panel queries through Grafana before keeping a screenshot.
+panels={}
+for panel in board['panels']:
+    values=query('Prometheus','/api/v1/query',panel['targets'][0]['expr'])
+    panels[panel['title']]=values
+    print(panel['title'],len(values))
+with open('preuves/mesures.json','w') as f:
+    json.dump(panels,f,indent=2,ensure_ascii=False)
+from playwright.sync_api import sync_playwright
+import shutil
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+    page=browser.new_page(viewport={"width":1560,"height":1150})
+    response=page.request.post(base+'/login',data={'user':'admin','password':pwd.decode()})
+    assert response.ok
+    page.goto(base+'/d/atlas-emsi/atlas?from=now-5m&to=now&kiosk')
+    page.get_by_text('Disponibilité',exact=False).first.wait_for(timeout=45000)
+    page.wait_for_function('document.querySelectorAll("canvas").length>=4',timeout=45000)
+    page.wait_for_timeout(6000)
+    page.screenshot(path='preuves/Grafana.png')
+    browser.close()

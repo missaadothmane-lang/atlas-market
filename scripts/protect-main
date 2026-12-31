@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=missaadothmane-lang/atlas-market
+[[ $(gh api user --jq .login) == missaadothmane-lang ]] || { echo 'Compte propriétaire requis'; exit 2; }
+[[ $(gh api "repos/$repo/branches/main" --jq .protected) == false ]] || { echo "Protection existante, aucune modification."; exit 0; }
+gh api --method POST "repos/$repo/rulesets" --input - <<'JSON'
+{
+  "name":"Atlas Market - main",
+  "target":"branch",
+  "enforcement":"active",
+  "conditions":{"ref_name":{"include":["refs/heads/main"],"exclude":[]}},
+  "rules":[
+    {"type":"deletion"},
+    {"type":"non_fast_forward"},
+    {"type":"pull_request","parameters":{"dismiss_stale_reviews_on_push":false,"require_code_owner_review":false,"require_last_push_approval":false,"required_approving_review_count":0,"required_review_thread_resolution":true}},
+    {"type":"required_status_checks","parameters":{"strict_required_status_checks_policy":true,"required_status_checks":[{"context":"verify"}]}}
+  ]
+}
+JSON
+gh api "repos/$repo/rules/branches/main" --jq '.[].type'
