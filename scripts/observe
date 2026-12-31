@@ -13,7 +13,7 @@ fi
 k create secret tls loki-tls --cert=.private/loki.crt --key=.private/loki.key --dry-run=client -o yaml | k apply -f -
 k create configmap loki-trust --from-file=ca.crt=.private/loki.crt --dry-run=client -o yaml | k apply -f -
 awk '/__LOKI_CA__/ {print "        tlsCACert: |"; while ((getline x < ".private/loki.crt") > 0) print "          " x; next} 1' monitoring/stack.yaml > .private/stack.yaml
-install_chart(){ helm upgrade --install "$1" "$2" -n monitoring --version "$3" -f "$4.yaml" --wait --timeout 12m; }
+install_chart(){ helm upgrade --install "$1" "$2" -n monitoring --version "$3" -f "$4.yaml" --wait --timeout 5m; }
 install_chart watch prometheus-community/kube-prometheus-stack 72.6.2 .private/stack
 install_chart loki grafana/loki 6.30.1 monitoring/loki
 install_chart alloy grafana/alloy 1.0.1 monitoring/alloy
