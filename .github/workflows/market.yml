@@ -1,9 +1,11 @@
 name: Atlas Market
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
   verify:
+    outputs:
+      published: ${{ steps.registry.outputs.published }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -56,17 +58,25 @@ jobs:
           python -m playwright install --with-deps chromium
           python demo.py
       - name: Docker Hub
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCKER_USERNAME != ''
+        id: registry
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
-          USERNAME: ${{ vars.DOCKER_USERNAME }}
+          USERNAME: ${{ vars.DOCKER_USERNAME || 'missaad' }}
           TOKEN: ${{ secrets.DOCKER_TOKEN }}
         run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::notice::Publication suspendue. Ajouter DOCKER_TOKEN dans les secrets Actions."
+            echo "Image non publiée. DOCKER_TOKEN absent." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
           docker tag atlas-market "$USERNAME/atlas-market:$GITHUB_SHA"
           docker push "$USERNAME/atlas-market:$GITHUB_SHA"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "Image publiée : $USERNAME/atlas-market:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
   recette:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DOCKER_USERNAME != '' && vars.ATLAS_IP != '' && vars.DOMAIN != ''
+    if: needs.verify.outputs.published == 'true' && vars.ATLAS_IP != '' && vars.DOMAIN != ''
     uses: ./.github/workflows/release.yml
     with: {target: recette}
     secrets: inherit

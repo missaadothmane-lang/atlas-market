@@ -18,7 +18,7 @@ jobs:
           NS: ${{ inputs.target }}
           DOMAIN: ${{ vars.DOMAIN }}
           ATLAS_IP: ${{ vars.ATLAS_IP }}
-          IMAGE: ${{ vars.DOCKER_USERNAME }}/atlas-market:${{ github.sha }}
+          IMAGE: ${{ vars.DOCKER_USERNAME || 'missaad' }}/atlas-market:${{ github.sha }}
           CONFIG: ${{ secrets.KUBE_CONFIG_B64 }}
           CA: ${{ secrets.CA_B64 }}
         run: |
