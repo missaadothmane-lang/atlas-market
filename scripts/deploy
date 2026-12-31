@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ns=${1:?dev, recette ou production}
+case "$ns" in dev|recette|production) ;; *) exit 2;; esac
+host="$ns.${DOMAIN:?}"
+if [[ ${2:-} == rollback ]]; then
+  time helm rollback atlas 0 -n "$ns" --wait --timeout 4m
+else
+  helm upgrade --install atlas chart -n "$ns" --atomic --timeout 4m --history-max 8 \
+    --set-string "image=${IMAGE:?}" --set-string "host=$host"
+fi
+kubectl -n "$ns" rollout status deployment/atlas --timeout=30s
+curl --retry 6 --retry-all-errors --retry-delay 3 -fsS --cacert "${CA_FILE:-.private/$ns/ca.crt}" \
+  --resolve "$host:443:${ATLAS_IP:?}" "https://$host/readyz" | grep -q '"ready": true'

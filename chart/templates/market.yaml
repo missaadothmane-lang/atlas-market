@@ -1,0 +1,147 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: atlas}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: atlas}
+data:
+  HTTPS_ONLY: "1"
+  ADMIN_FILE: /private/password
+  TLS_DIR: /tls
+  DB: /data/market.db
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: market}
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: atlas}
+spec:
+  selector: {matchLabels: {app: atlas}}
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata: {labels: {app: atlas}}
+    spec:
+      serviceAccountName: atlas
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: atlas
+          image: {{ .Values.image | quote }}
+          ports: [{name: https, containerPort: 8000}]
+          envFrom: [{configMapRef: {name: atlas}}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 96Mi}
+            limits: {cpu: 750m, memory: 256Mi}
+          readinessProbe:
+            httpGet: {scheme: HTTPS, path: /readyz, port: https}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {scheme: HTTPS, path: /healthz, port: https}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: db, mountPath: /data}
+            - {name: tls, mountPath: /tls, readOnly: true}
+            - {name: admin, mountPath: /private, readOnly: true}
+      volumes:
+        - name: db
+          persistentVolumeClaim: {claimName: market}
+        - name: tls
+          secret: {secretName: atlas-tls}
+        - name: admin
+          secret: {secretName: atlas-admin}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: atlas
+  annotations:
+    traefik.ingress.kubernetes.io/service.serverstransport: "{{ .Release.Namespace }}-atlas@kubernetescrd"
+spec:
+  selector: {app: atlas}
+  ports: [{name: https, port: 443, targetPort: https}]
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata: {name: atlas}
+spec:
+  serverName: {{ .Values.host }}
+  rootCAsSecrets: [atlas-ca]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: atlas
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [{{ .Values.host }}]
+      secretName: atlas-tls
+  rules:
+    - host: {{ .Values.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: atlas, port: {number: 443}}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: {name: atlas}
+spec:
+  scaleTargetRef: {apiVersion: apps/v1, kind: Deployment, name: atlas}
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 65}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolate}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {app.kubernetes.io/name: traefik}}
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: monitoring}}
+      ports: [{port: 8000}]
+  egress: []
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: atlas}
+spec:
+  selector: {matchLabels: {app: atlas}}
+  podMetricsEndpoints:
+    - port: https
+      scheme: https
+      interval: 15s
+      tlsConfig:
+        serverName: {{ .Values.host }}
+        ca:
+          secret: {name: atlas-ca, key: ca.crt}

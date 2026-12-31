@@ -1,0 +1,59 @@
+- name: Installer le serveur Kubernetes Atlas
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Attendre SSH et Python
+      ansible.builtin.wait_for_connection:
+        timeout: 300
+    - name: Installer les prérequis Ubuntu
+      ansible.builtin.apt:
+        name: [curl, ca-certificates, openssl, python3]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - name: Installer le binaire K3s vérifié par SHA-256
+      ansible.builtin.get_url:
+        url: "https://github.com/k3s-io/k3s/releases/download/{{ version }}/k3s"
+        checksum: "sha256:https://github.com/k3s-io/k3s/releases/download/{{ version }}/sha256sum-amd64.txt"
+        dest: /usr/local/bin/k3s
+        mode: '0755'
+      vars:
+        version: "v1.33.5+k3s1"
+      notify: Relancer K3s
+    - name: Déclarer le service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/k3s.service
+        mode: '0644'
+        content: |
+          [Unit]
+          After=network-online.target
+          Wants=network-online.target
+          [Service]
+          Type=notify
+          ExecStart=/usr/local/bin/k3s server --tls-san {{ inventory_hostname }} --secrets-encryption
+          Restart=always
+          Delegate=yes
+          KillMode=process
+          [Install]
+          WantedBy=multi-user.target
+      notify: Relancer K3s
+    - name: Appliquer les changements
+      ansible.builtin.meta: flush_handlers
+    - name: Activer K3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        enabled: true
+        state: started
+    - name: Récupérer la configuration privée
+      ansible.builtin.fetch:
+        src: /etc/rancher/k3s/k3s.yaml
+        dest: "{{ playbook_dir }}/../.private/kubeconfig"
+        flat: true
+      no_log: true
+  handlers:
+    - name: Relancer K3s
+      ansible.builtin.systemd_service:
+        name: k3s
+        daemon_reload: true
+        state: restarted
