@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+d=$(mktemp -d)
+pids=()
+cleanup(){
+  for pid in "${pids[@]}"; do kill "$pid" || true; done
+  rm -f "$d"/{tls.key,tls.crt,market.db,market.db-journal}
+  rmdir "$d"
+}
+trap cleanup EXIT
+openssl req -nodes -x509 -newkey rsa:2048 -keyout "$d/tls.key" -out "$d/tls.crt" -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost 2>/dev/null
+export TLS_DIR="$d" HTTPS_ONLY=1 DB="$d/market.db"
+for port in 3101 3102; do
+  python -c 'import sys,runpy,http.server
+original=http.server.ThreadingHTTPServer
+http.server.ThreadingHTTPServer=lambda address,handler:original(("127.0.0.1",int(sys.argv[1])),handler)
+runpy.run_path("app.py",run_name="__main__")' "$port" &
+  pids+=("$!")
+  sleep 1
+done
+python - "$d" <<'PY'
+import sys, ssl, urllib.request, json, secrets
+ctx=ssl.create_default_context(cafile=sys.argv[1]+'/tls.crt')
+r=urllib.request.urlopen(urllib.request.Request('https://localhost:3101/setup',json.dumps(dict(user='admin',password=secrets.token_hex(16))).encode(),{'Content-Type':'application/json'}),context=ctx)
+key=r.headers['Set-Cookie'].split(';')[0]
+assert json.load(urllib.request.urlopen(urllib.request.Request('https://localhost:3102/api',headers={'Cookie':key}),context=ctx))['user']=='admin'
+print('TLS session shared OK')
+PY

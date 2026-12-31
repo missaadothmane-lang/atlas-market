@@ -1,0 +1,1 @@
+prometheus-client==0.22.1 --hash=sha256:cca895342e308174341b2cbf99a56bef291fbc0ef7b9e5412a0f26d653ba7094

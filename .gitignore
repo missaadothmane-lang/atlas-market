@@ -1,3 +1,14 @@
 *.db*
 __pycache__/
 atlas-ticket.pdf
+.terraform/
+*.tfstate*
+*.tfvars
+.env*
+.private/
+.coverage*
+coverage.xml
+htmlcov/
+*.pem
+*.key
+*.kubeconfig
