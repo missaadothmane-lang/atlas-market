@@ -25,6 +25,7 @@ kind: Deployment
 metadata: {name: atlas}
 spec:
   selector: {matchLabels: {app: atlas}}
+  minReadySeconds: 5
   strategy:
     rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
   template:
@@ -49,6 +50,9 @@ spec:
           resources:
             requests: {cpu: 100m, memory: 96Mi}
             limits: {cpu: 750m, memory: 256Mi}
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "8"]}
           readinessProbe:
             httpGet: {scheme: HTTPS, path: /readyz, port: https}
             periodSeconds: 5

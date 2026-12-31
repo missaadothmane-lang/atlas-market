@@ -42,3 +42,10 @@ with sync_playwright() as pw:
     page.wait_for_timeout(6000)
     page.screenshot(path='preuves/Grafana.png')
     browser.close()
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+    page=browser.new_page(viewport={"width":1380,"height":700})
+    page.goto('http://127.0.0.1:18025/')
+    page.get_by_text('Atlas / AtlasLent / test-smtp',exact=False).first.wait_for(timeout=20000)
+    page.screenshot(path='preuves/Mailpit.png')
+    browser.close()

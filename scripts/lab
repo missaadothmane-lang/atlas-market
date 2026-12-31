@@ -14,9 +14,17 @@ docker build -qt "$IMAGE" .
 k3d cluster create atlas --image rancher/k3s:v1.33.5-k3s1 -p '127.0.0.1:443:443@loadbalancer' --wait
 k3d image import "$IMAGE" "$old" -c atlas
 kubectl wait --for=condition=Ready nodes --all --timeout=2m
-bash scripts/observe
+LAB_MAIL=1 bash scripts/observe
 bash scripts/environments
 kubectl get ingress,deploy,hpa,pvc -A | tee preuves/cluster.txt
+kubectl -n monitoring port-forward svc/watch-kube-prometheus-stac-alertmanager 19093:9093 >/tmp/am-port 2>&1 &
+kubectl -n monitoring port-forward deploy/mailpit 18025:8025 >/tmp/mail-port 2>&1 &
+sleep 3
+python scripts/lab-mail.py &
+mail_pid=$!
+python scripts/lab-probe.py &
+probe_pid=$!
+sleep 5
 IMAGE="$old" bash scripts/deploy recette
 start=$SECONDS
 bash scripts/deploy recette rollback
@@ -33,5 +41,8 @@ for n in {1..20}; do
   done
   sleep 3
 done
+wait "$probe_pid"
+wait "$mail_pid"
+kubectl get hpa -A | tee preuves/hpa.txt
 pip install --quiet playwright==1.51.0
 python scripts/lab-grafana.py

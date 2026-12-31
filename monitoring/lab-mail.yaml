@@ -1,0 +1,20 @@
+alertmanager:
+  config:
+    route:
+      receiver: discard
+      group_by: [alertname, namespace]
+      group_wait: 15s
+      routes:
+        - matchers: ['alertname=~"Atlas.*"']
+          receiver: labmail
+    receivers:
+      - name: discard
+      - name: labmail
+        email_configs:
+          - to: 'supervision@atlas.test'
+            from: 'alertmanager@atlas.test'
+            smarthost: 'mailpit.monitoring.svc:1025'
+            require_tls: false
+            send_resolved: false
+            headers:
+              Subject: 'Atlas / {{ .CommonLabels.alertname }} / {{ .CommonLabels.namespace }}'
