@@ -4,12 +4,15 @@ permissions:
   contents: read
 jobs:
   verify:
+    permissions:
+      contents: read
+      packages: write
     outputs:
       published: ${{ steps.registry.outputs.published }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-        with: {fetch-depth: 0}
+        with: {fetch-depth: 0, persist-credentials: false}
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - uses: hashicorp/setup-terraform@v3
@@ -57,23 +60,31 @@ jobs:
           docker run -d -p 127.0.0.1:3091:8000 atlas-market
           python -m playwright install --with-deps chromium
           python demo.py
-      - name: Docker Hub
+      - name: Publier et vérifier l’image Docker
         id: registry
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           USERNAME: ${{ vars.DOCKER_USERNAME || 'missaad' }}
           TOKEN: ${{ secrets.DOCKER_TOKEN }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$TOKEN" ]; then
-            echo "::notice::Publication suspendue. Ajouter DOCKER_TOKEN dans les secrets Actions."
-            echo "Image non publiée. DOCKER_TOKEN absent." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          set -euo pipefail
+          if [ -n "$TOKEN" ]; then
+            echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
+            image="$USERNAME/atlas-market:$GITHUB_SHA"
+            hub=true
+          else
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+            image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+            hub=false
           fi
-          echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
-          docker tag atlas-market "$USERNAME/atlas-market:$GITHUB_SHA"
-          docker push "$USERNAME/atlas-market:$GITHUB_SHA"
-          echo "published=true" >> "$GITHUB_OUTPUT"
-          echo "Image publiée : $USERNAME/atlas-market:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          docker tag atlas-market "$image"
+          docker push "$image"
+          docker pull "$image"
+          test "$(docker inspect -f '{{.Id}}' atlas-market)" = "$(docker inspect -f '{{.Id}}' "$image")"
+          docker inspect -f '{{index .RepoDigests 0}}' "$image"
+          echo "published=$hub" >> "$GITHUB_OUTPUT"
+          echo "Image publiée et vérifiée : $image" >> "$GITHUB_STEP_SUMMARY"
   recette:
     needs: verify
     if: needs.verify.outputs.published == 'true' && vars.ATLAS_IP != '' && vars.DOMAIN != ''
