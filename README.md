@@ -1,5 +1,7 @@
 # Atlas Market — EMSI DevOps
 
+[Laboratoire Kubernetes](docs/LAB.md) · [Exécution vérifiée](https://github.com/missaadothmane-lang/atlas-market/actions/runs/53020147971)
+
 **Livrables** · [Guide cloud et soutenance](docs/EXPLOITATION.md) · [Rapport](docs/Rapport.pdf) · [Couverture](docs/coverage/index.html)
 
 Une supérette doit éviter les ruptures et les erreurs de caisse. Atlas Market centralise les réceptions et les ventes. Docker reproduit le serveur et GitHub Actions vérifie le fonctionnement avant publication de l’image.
@@ -35,15 +37,7 @@ docker stop atlas-test
 Le test navigateur écrit dans la base temporaire du conteneur de test.
 
 ## CI/CD
-Créer un dépôt Docker Hub atlas-market et un dépôt GitHub vide. Dans GitHub Settings → Secrets and variables → Actions, ajouter la variable DOCKER_USERNAME et le secret DOCKER_TOKEN (jeton Docker Hub avec lecture et écriture). Remplacer MON_COMPTE par le compte GitHub.
-```sh
-git init -b main
-git add .
-git commit -m "Atlas Market"
-git remote add origin https://github.com/MON_COMPTE/atlas-market.git
-git push -u origin main
-```
-Voir Actions. Le pipeline teste le code et l’image sur les push et pull requests. Après succès sur main, il publie le tag SHA et déploie en recette. Lire docs/EXPLOITATION.md avant le premier push.
+La validation de main publie une image sur GHCR avec le SHA complet du commit. Le laboratoire K3s se lance aussi à la demande dans Actions. Le déploiement permanent en recette exige un runner de confiance et la configuration cluster du guide. Le workflow Promotion manuelle contrôle que la recette du même commit a réussi.
 
 ## Comptes et sécurité
 Au premier accès privé, créer le mot de passe admin (8 à 128 caractères). La première personne ayant accès à une installation vierge peut configurer le compte. Ne pas exposer le service avant cette étape. Chaque installation possède ses propres comptes. Conserver le mot de passe dans un gestionnaire, sans récupération par email.
@@ -64,4 +58,4 @@ bash scripts/check
 Pour les tests mobile et bureau, suivre la section Architecture et tests sur une base vide. Pour le cloud, lire docs/EXPLOITATION.md avant toute création de ressources payantes. Le dossier docs/coverage contient les résultats de la session locale.
 
 ### Première publication
-Sans secret DOCKER_TOKEN, la CI publie sur GitHub Container Registry (ghcr.io/missaadothmane-lang/atlas-market) avec le jeton temporaire de GitHub Actions. Une image privée exige un accès en lecture aux packages. Le déploiement automatique en recette attend la publication Docker Hub. Le compte par défaut est missaad. Pour un autre compte, renseigner DOCKER_USERNAME. Après ajout du secret, lancer Actions → Atlas Market → Run workflow sur main. Le tag est le SHA complet. Le déploiement en recette nécessite aussi les variables DOMAIN et ATLAS_IP, les secrets Kubernetes et le runner. Une vérification CI seule ne permet pas la promotion en production.
+GHCR est le registre principal. Docker Hub reste un miroir facultatif activé par le secret DOCKER_TOKEN et la variable DOCKER_USERNAME. Le déploiement en recette utilise GHCR et nécessite les variables DOMAIN et ATLAS_IP, les secrets Kubernetes et le runner. Une vérification CI seule ne permet pas la promotion en production.
