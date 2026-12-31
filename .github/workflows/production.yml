@@ -17,7 +17,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/market.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs[0].id // empty')
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/market.yml/runs?branch=main&head_sha=$GITHUB_SHA&status=success" --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")][0].id // empty')
           test -n "$run"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '.jobs[] | select((.name | startswith("recette /")) and .conclusion == "success") | .id' | grep -Eq '^[0-9]+$'
   production:
