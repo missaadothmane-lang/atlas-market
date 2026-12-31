@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#173332;font:14px system-ui}header,.row,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{padding:16px 4%;background:#103938;color:white;gap:4vw}strong{font-size:21px;letter-spacing:-.8px}i{display:inline-block;background:#c4f681;color:#123f39;padding:6px 10px;border-radius:10px;font-style:normal;margin-right:7px}main{width:min(1220px,93%);margin:30px auto}button,input,select{font:inherit;font-weight:500;min-width:0;border:1px solid #dce5e3;padding:10px 14px;color:inherit;background:white;border-radius:9px}button{cursor:pointer}button:hover{border-color:#00966e;filter:brightness(.96)}nav button{border:0;background:none;color:#bfd3cf}nav .active{background:#28524e;color:white}nav{gap:3px}.primary{background:#06785e;border-color:#06785e;color:white}.push{margin-left:auto}h1{letter-spacing:-1px;margin:3px 0;font-size:29px}h2{font-size:17px;margin:0 0 17px}small{font-size:13px;color:#607774}header small{color:#c4f681}section,article{display:grid;gap:16px;margin-top:21px;grid-template-columns:repeat(4,minmax(0,1fr))}article{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.box{background:white;border-radius:16px;padding:21px;border:1px solid #e1e9e6;min-width:0;margin-top:18px;overflow:auto}article .box,section .box{margin:0}section .box:first-child{background:#124843;color:white}section .box:first-child small{color:#bcdecf}b{display:block;font-size:clamp(19px,2vw,28px);margin:10px 0 0;letter-spacing:-.6px}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}th,td{border-bottom:1px solid #edf1f0;padding:13px 10px}th{color:#607774;font-weight:500;font-size:13px}td:first-child{font-weight:600}em{font:600 12px system-ui;display:inline-block;background:#dcf6eb;color:#096446;padding:5px 9px;border-radius:8px}.low{background:#fff0da;color:#994300}.out{background:#ffe5e2;color:#b32d30}.chart{display:flex;height:185px;gap:5px}.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:7px;font-size:11px}.bar div{width:55%;background:#88d8b5;border-radius:6px 6px 0 0}.bar:last-child div{background:#06785e}dialog{border:none;border-radius:18px;padding:25px;width:min(470px,94%);color:inherit}dialog::backdrop{background:#052a2a88}label{display:grid;gap:5px;margin:12px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:15px}.cards button{text-align:left;padding:18px;display:grid;gap:9px;overflow-wrap:anywhere}.cards button:disabled{opacity:.55;cursor:default}.cards span{color:#06785e;font-weight:bold}hr{border:0;border-bottom:1px solid #ddd;margin:18px 0}p{overflow-wrap:anywhere}.line{padding:12px 0;border-bottom:1px solid #eee}.line button{padding:5px 9px}#error{color:#a32c11}
 @media(max-width:850px){article{grid-template-columns:100%}section{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.box{padding:14px}header{gap:10px}nav{order:3}nav button{padding:8px}main{margin-top:18px}.bar{font-size:10px}.bar small{font-size:11px}h1{font-size:24px}}
 @media print{header,main,button{display:none}dialog{position:static;width:100%;max-height:none}dialog::backdrop{background:white}}
-.login{max-width:420px;margin:8vh auto;padding:30px}.filters{margin-top:18px}#account button{background:transparent;color:white;border-color:#547570;padding:7px}.filters .row{gap:5px}.filters button{padding:10px}.filters input{padding:9px}.chart{margin-top:12px}header{gap:14px}</style>
+.login{max-width:420px;margin:8vh auto;padding:30px}.filters{margin-top:18px}#account button{background:transparent;color:white;border-color:#547570;padding:7px}.filters .row{gap:5px}.filters button{padding:10px}.filters input{padding:9px}.chart{margin-top:12px}header{gap:14px}.chart .bar.mock div{background:#9876db}.mock{color:#6543b0}</style>
 <header><strong><i>▲</i>Atlas Market</strong><nav></nav><div id="account" class="push"></div></header>
 <main>Chargement…</main><dialog></dialog>
 <script>
@@ -78,6 +78,19 @@ function shift(n){
  else anchor=D.today
  draw(0)
 }
+let examples=localStorage.getItem('atlas.examples')!=='off'
+function toggleExamples(){
+ examples=!examples
+ localStorage.setItem('atlas.examples',examples?'on':'off')
+ draw(0)
+}
+function exampleHours(day){
+ let seed=Number(day.replaceAll('-',''))
+ return Array.from({length:24},()=>{
+   seed=seed*16807%2147483647
+   return 100*(2+seed%24)
+ })
+}
 function dashboard(){
  const [a,b]=range(),end=iso(new Date(+b-86400000))
  const ops=O.filter(o=>o.stamp>=iso(a)&&o.stamp<iso(b))
@@ -85,6 +98,18 @@ function dashboard(){
  const low=P.filter(p=>p.stock<=p.minimum)
  const stats=[['Chiffre d’affaires',money(sum(sales,total))],['Marge brute',money(sum(sales,o=>sum(lines(o),l=>l.qty*(l.unit-l.cost))))],['Tickets de vente',sales.length],['Articles vendus',sum(sales,o=>sum(lines(o),l=>l.qty))]]
  const count=[24,7,(b-a)/86400000,12][period]
+ const simulated=new Map()
+ if(examples){
+   const recorded=new Set(sales.map(o=>o.stamp.slice(0,10)))
+   for(let t=+a;t<+b;t+=86400000){
+     const day=iso(new Date(t))
+     if(recorded.has(day))continue
+     exampleHours(day).forEach((amount,h)=>{
+       const key=period===0?day+'T'+String(h).padStart(2,'0'):period===3?day.slice(0,7):day
+       simulated.set(key,(simulated.get(key)||0)+amount)
+     })
+   }
+ }
  const buckets=Array.from({length:count},(_,i)=>{
  const d=new Date(+a)
  if(period===0)d.setUTCHours(i)
@@ -92,10 +117,11 @@ function dashboard(){
  else d.setUTCDate(d.getUTCDate()+i)
  const key=d.toISOString().slice(0,[13,10,10,7][period])
  const label=period===0?i+'h':period===3?d.toLocaleString('fr-FR',{month:'short',timeZone:'UTC'}):key.slice(8)+'/'+key.slice(5,7)
- return [label,sum(sales.filter(o=>o.stamp.startsWith(key)),total)]
+ const mock=simulated.get(key)||0
+ return [label,mock||sum(sales.filter(o=>o.stamp.startsWith(key)),total),mock]
  })
  const max=Math.max(1,...buckets.map(d=>d[1]))
- main.innerHTML+='<div class="row filters">'+['Jour','Semaine','Mois','Année'].map((v,j)=>button(v,'period='+j+';draw(0)',period===j?'primary':'')).join('')+'<div class="row push">'+button('‹','shift(-1)')+'<input aria-label="Date de référence" type="date" value="'+anchor+'" min="1900-01-01" max="9998-12-31" onchange="if(this.value&&this.validity.valid){anchor=this.value;draw(0)}">'+button('›','shift(1)')+button("Aujourd’hui",'shift(0)')+'</div></div><section>'+stats.map(([k,v])=>box('<small>'+k+'</small><b>'+v+'</b>')).join('')+'</section><article>'+box('<h2>Ventes en DH</h2><small>'+iso(a)+' au '+end+'</small><div class="chart" style="min-width:'+count*58+'px">'+buckets.map(([d,v])=>'<div class="bar">'+v/100+'<div style="height:'+Math.max(1,125*v/max)+'px"></div><small>'+d+'</small></div>').join('')+'</div>')+box('<h2>Stock actuel · '+low.length+' alertes</h2><small>Valeur au coût · '+money(sum(P,p=>p.stock*p.cost))+'</small>'+low.map(p=>'<div class="row line">'+esc(p.name)+'<em class="push '+(p.stock?'low':'out')+'">'+p.stock+' unités</em>'+button('＋','receive('+p.id+')')+'</div>').join(''))+'</article>'+box('<h2>Ventes de la période</h2>'+historyTable(sales))
+ main.innerHTML+='<div class="row filters">'+['Jour','Semaine','Mois','Année'].map((v,j)=>button(v,'period='+j+';draw(0)',period===j?'primary':'')).join('')+'<div class="row push">'+button('‹','shift(-1)')+'<input aria-label="Date de référence" type="date" value="'+anchor+'" min="1900-01-01" max="9998-12-31" onchange="if(this.value&&this.validity.valid){anchor=this.value;draw(0)}">'+button('›','shift(1)')+button("Aujourd’hui",'shift(0)')+'</div></div><section>'+stats.map(([k,v])=>box('<small>'+k+'</small><b>'+v+'</b>')).join('')+'</section><article>'+box('<div class="row"><h2 style="margin:0">Ventes en DH</h2>'+button(examples?'Masquer les exemples':'Afficher les exemples','toggleExamples()','push')+'</div>'+(simulated.size?'<p style="color:#6543b0">● Violet = ventes simulées sur les jours vides, exclues des totaux.</p>':'')+'<small>'+iso(a)+' au '+end+'</small><div class="chart" style="min-width:'+count*58+'px">'+buckets.map(([d,v,mock])=>'<div class="bar '+(mock?'mock':'')+'">'+v/100+'<div style="height:'+Math.max(1,125*v/max)+'px"></div><small>'+d+'</small></div>').join('')+'</div>')+box('<h2>Stock actuel · '+low.length+' alertes</h2><small>Valeur au coût · '+money(sum(P,p=>p.stock*p.cost))+'</small>'+low.map(p=>'<div class="row line">'+esc(p.name)+'<em class="push '+(p.stock?'low':'out')+'">'+p.stock+' unités</em>'+button('＋','receive('+p.id+')')+'</div>').join(''))+'</article>'+box('<h2>Ventes de la période</h2>'+historyTable(sales))
 }
 function draw(i){
  if(D.user==="caisse"&&![2,4].includes(i))i=2

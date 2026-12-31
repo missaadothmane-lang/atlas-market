@@ -49,3 +49,4 @@ Depuis Accès, le responsable peut définir ou remplacer le mot de passe Caisse 
 
 ## Pilotage
 Choisir une date puis Jour (heures), Semaine (lundi à dimanche), Mois (jours) ou Année (mois). Les flèches changent la période. Sur mobile, faire défiler le graphique horizontalement. Le chiffre d’affaires, la marge brute, les tickets, les quantités et la liste des ventes suivent la sélection. Les alertes et la valorisation du stock restent actuelles. Les exemples initiaux sont comptabilisés.
+Les barres violettes simulent les jours sans vente. Elles restent hors des totaux et du stock. Utiliser Masquer les exemples pour afficher uniquement les opérations enregistrées.
