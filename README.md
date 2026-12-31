@@ -15,11 +15,11 @@ Ouvrir http://localhost:3000 puis utiliser `docker stop atlas` et `docker start 
 1. Au premier démarrage, 10 produits, 4 fournisseurs et 7 ventes fictives alimentent le tableau.
 2. Dans Stock, chercher Savon liquide. Cliquer sur Entrée, saisir 10 et valider. Le bon indique 110 DH.
 3. Dans Caisse, sélectionner le savon deux fois et encaisser. Imprimer la facture de 29,80 DH ou choisir Enregistrer au format PDF.
-4. Vérifier les 8 unités restantes, les deux opérations dans Historique et la hausse de marge brute de 7,80 DH. Le graphique couvre les sept derniers jours au Maroc.
+4. Vérifier les 8 unités restantes, les deux opérations dans Historique et la hausse de marge brute de 7,80 DH. Le graphique utilise le fuseau Africa/Casablanca.
 5. Dans Fournisseurs, créer un fournisseur puis ajouter un produit associé dans Stock.
 
 ## Architecture et tests
-HTML et JavaScript appellent le serveur Python via GET /api et POST /supplier, /product, /receive, /sale. SQLite conserve les prix en centimes et valide chaque panier dans une transaction. La marge brute utilise le coût enregistré au moment de la vente. Cette démo pédagogique sans authentification est destinée à un environnement privé. Les factures sont des exemples, sans gestion fiscale ni paiement bancaire.
+HTML et JavaScript appellent le serveur Python via GET /api et POST /supplier, /product, /receive, /sale. SQLite conserve les prix en centimes et valide chaque panier dans une transaction. La marge brute utilise le coût enregistré au moment de la vente. Cette démo pédagogique avec authentification est destinée à un environnement privé. Les factures sont des exemples, sans gestion fiscale ni paiement bancaire.
 
 ```sh
 python -m unittest -v
@@ -41,3 +41,11 @@ git remote add origin https://github.com/MON_COMPTE/atlas-market.git
 git push -u origin main
 ```
 Voir Actions. Le pipeline teste le code et l’image sur les push et pull requests. Après succès sur main, il publie deux tags Docker Hub, latest et le SHA du commit.
+
+## Comptes et sécurité
+Au premier accès privé, créer le mot de passe admin (12 à 128 caractères). La première personne ayant accès à une installation vierge peut configurer le compte. Ne pas exposer le service avant cette étape. Chaque installation possède ses propres comptes. Conserver le mot de passe dans un gestionnaire, sans récupération par email.
+
+Depuis Accès, le responsable peut définir ou remplacer le mot de passe Caisse ou Administrateur. La caisse peut vendre et consulter les ventes de son compte. Les coûts, marges, fournisseurs, achats et modifications du catalogue sont réservés au responsable. Les mots de passe sont hachés avec PBKDF2-HMAC-SHA256 et un sel aléatoire. Cinq échecs par compte en une minute déclenchent une limitation temporaire. Les sessions en mémoire expirent après huit heures ou au redémarrage. Sur HTTPS ajouter -e HTTPS_ONLY=1 à docker run. Garder le serveur sur une machine privée pour cette démonstration.
+
+## Pilotage
+Choisir une date puis Jour (heures), Semaine (lundi à dimanche), Mois (jours) ou Année (mois). Les flèches changent la période. Sur mobile, faire défiler le graphique horizontalement. Le chiffre d’affaires, la marge brute, les tickets, les quantités et la liste des ventes suivent la sélection. Les alertes et la valorisation du stock restent actuelles. Les exemples initiaux sont comptabilisés.

@@ -24,6 +24,9 @@ def init(db):
     CREATE TABLE IF NOT EXISTS lines(oid INTEGER REFERENCES orders,pid INTEGER REFERENCES products,
       qty INTEGER,unit INTEGER,cost INTEGER,PRIMARY KEY(oid,pid));
     """)
+    db.execute('CREATE TABLE IF NOT EXISTS users(name TEXT PRIMARY KEY,salt BLOB,hash BLOB)')
+    if 'operator' not in [r[1] for r in db.execute('PRAGMA table_info(orders)')]:
+        db.execute("ALTER TABLE orders ADD COLUMN operator TEXT DEFAULT 'admin'")
     if db.execute('SELECT count(*) FROM suppliers').fetchone()[0]:
         return
     for name in ['Atlas Distribution','Laiterie du Nord','Sources du Rif','Maison Safi']:
@@ -57,7 +60,7 @@ def order(db,kind,data,date):
     items=data['items']
     if not isinstance(items,dict) or not items:
         raise ValueError('Panier vide')
-    oid=db.execute('INSERT INTO orders VALUES(NULL,?,?,?)',
+    oid=db.execute('INSERT INTO orders(kind,stamp,client) VALUES(?,?,?)',
         (kind,date.isoformat(timespec='seconds'),field(data,'client','Comptoir'))).lastrowid
     for pid,q in items.items():
         integer(q)
@@ -88,13 +91,91 @@ def state(db):
     return dict(today=str(now().date()),**{t:[dict(r) for r in db.execute('SELECT * FROM '+t+' ORDER BY 1 DESC')]
         for t in ('products','suppliers','orders','lines')})
 
+import secrets, hashlib, time, threading
+from http.cookies import SimpleCookie, CookieError
+
+sessions={}
+attempts={'admin':[], 'caisse':[]}
+lock=threading.Lock()
+
+def digest(password,salt):
+    return hashlib.pbkdf2_hmac('sha256',password.encode(),salt,600000)
+
+def password_set(db,user,password):
+    if not isinstance(password,str) or not 12<=len(password.strip())<=128:
+        raise ValueError('Choisissez entre 12 et 128 caractères.')
+    salt=secrets.token_bytes(16)
+    db.execute('INSERT OR REPLACE INTO users VALUES(?,?,?)',(user,salt,digest(password,salt)))
+    for key,(name,_) in list(sessions.items()):
+        if name==user:
+            del sessions[key]
+
+def view(db,user):
+    result=state(db)
+    result['user']=user
+    if user=='caisse':
+        result['suppliers']=[]
+        for p in result['products']:
+            p.pop('cost')
+        result['orders']=[o for o in result['orders'] if o['operator']==user]
+        ids={o['id'] for o in result['orders']}
+        result['lines']=[l for l in result['lines'] if l['oid'] in ids]
+        for l in result['lines']:
+            l.pop('cost')
+    return result
+
 class Handler(BaseHTTPRequestHandler):
-    def reply(self,data,status=200):
+    def session(self):
+        jar=SimpleCookie()
+        try:
+            jar.load(self.headers.get('Cookie',''))
+        except CookieError:
+            return '',None
+        key=jar['atlas_sid'].value if 'atlas_sid' in jar else ''
+        with lock:
+            user,end=sessions.get(key,(None,0))
+            return key,user if end>time.time() else None
+
+    def login(self,db,data):
+        user=data.get('user')
+        password=data.get('password')
+        if user not in ('admin','caisse') or not isinstance(password,str) or len(password)>128:
+            raise ValueError('Identifiants invalides')
+        with lock:
+            t=time.time()
+            attempts[user]=[x for x in attempts[user] if x>t-60]
+            if len(attempts[user])>=5:
+                return self.reply({'error':'Réessayez dans une minute.'},429)
+            if self.path=='/setup':
+                if user!='admin' or db.execute('SELECT 1 FROM users').fetchone():
+                    return self.reply({'error':'Configuration terminée'},403)
+                password_set(db,user,password)
+                db.commit()
+            else:
+                row=db.execute('SELECT * FROM users WHERE name=?',(user,)).fetchone()
+                if not row or not secrets.compare_digest(digest(password,row['salt']),row['hash']):
+                    attempts[user].append(t)
+                    return self.reply({'error':'Identifiants incorrects'},401)
+            attempts[user].clear()
+            for key,(_,end) in list(sessions.items()):
+                if end<=t:
+                    del sessions[key]
+            key=secrets.token_urlsafe(32)
+            sessions[key]=(user,t+28800)
+        self.reply({},cookie=key)
+
+
+    def reply(self,data,status=200,cookie=None):
         html=isinstance(data,bytes)
         body=data if html else json.dumps(data).encode()
         self.send_response(status)
         self.send_header('Content-Type','text/html; charset=utf-8' if html else 'application/json')
         self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'")
+        if cookie is not None:
+            secure='; Secure' if os.getenv('HTTPS_ONLY')=='1' else ''
+            self.send_header('Set-Cookie',f'atlas_sid={cookie}; Path=/; HttpOnly; SameSite=Lax; Max-Age={28800 if cookie else 0}{secure}')
         self.end_headers()
         self.wfile.write(body)
 
@@ -103,7 +184,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(Path('index.html').read_bytes())
         if self.path=='/api':
             with closing(connect()) as db:
-                return self.reply(state(db))
+                _,user=self.session()
+                if not user:
+                    return self.reply({'setup':not bool(db.execute('SELECT 1 FROM users').fetchone())},401)
+                return self.reply(view(db,user))
         self.send_error(404)
 
     def do_POST(self):
@@ -115,7 +199,28 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(data,dict):
                 raise ValueError()
             with closing(connect()) as db, db:
+                if self.path in ('/login','/setup'):
+                    return self.login(db,data)
+                key,user=self.session()
+                if self.path=='/logout':
+                    with lock:
+                        sessions.pop(key,None)
+                    return self.reply({},cookie='')
+                if not user:
+                    return self.reply({'error':'Session expirée'},401)
+                if self.path!='/sale' and user!='admin':
+                    return self.reply({'error':'Accès réservé au responsable'},403)
+                if self.path=='/password':
+                    target=data.get('user')
+                    if target not in ('admin','caisse'):
+                        raise ValueError('Compte invalide')
+                    with lock:
+                        password_set(db,target,data.get('password'))
+                        db.commit()
+                    return self.reply({})
                 oid=change(db,self.path,data)
+                if oid:
+                    db.execute('UPDATE orders SET operator=? WHERE id=?',(user,oid))
             self.reply({'id':oid})
         except sqlite3.IntegrityError:
             self.reply({'error':'Doublon ou référence invalide'},400)
