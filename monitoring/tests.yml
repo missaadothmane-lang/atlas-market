@@ -1,0 +1,30 @@
+rule_files: [rules.yml]
+evaluation_interval: 15s
+tests:
+  - interval: 15s
+    input_series:
+      - series: 'up{namespace="recette",pod="atlas-a"}'
+        values: '0x16'
+      - series: 'atlas_seconds_bucket{namespace="recette",le="0.3"}'
+        values: '0+2x16'
+      - series: 'atlas_seconds_bucket{namespace="recette",le="1"}'
+        values: '0+10x16'
+      - series: 'atlas_seconds_bucket{namespace="recette",le="+Inf"}'
+        values: '0+10x16'
+      - series: 'atlas_requests_total{namespace="recette",status="500"}'
+        values: '0+2x16'
+      - series: 'atlas_requests_total{namespace="recette",status="200"}'
+        values: '0+8x16'
+    alert_rule_test:
+      - alertname: AtlasIndisponible
+        eval_time: 3m
+        exp_alerts:
+          - exp_labels: {namespace: recette, severity: critical}
+      - alertname: AtlasLent
+        eval_time: 3m
+        exp_alerts:
+          - exp_labels: {namespace: recette, severity: warning}
+      - alertname: AtlasErreurs
+        eval_time: 3m
+        exp_alerts:
+          - exp_labels: {namespace: recette, severity: critical}

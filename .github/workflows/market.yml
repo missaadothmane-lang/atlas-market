@@ -3,28 +3,70 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  market:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: hashicorp/setup-terraform@v3
+        with: {terraform_version: '1.11.4'}
+      - uses: azure/setup-helm@v4
+        with: {version: v3.17.3}
+      - name: Compilation, qualité et SAST
+        run: |
+          pip install --no-index --find-links vendor -r requirements.txt
+          pip install coverage ruff bandit ansible-core playwright==1.51.0
+          python -m compileall -q *.py
+          ruff check --select E9,F63,F7,F82 *.py
+          bandit -ll app.py
+          docker run --rm -v "$PWD:/src:ro" zricethezav/gitleaks:v8.24.2 git /src --redact
+      - name: Tests et couverture
+        run: |
+          coverage run --source=app -m unittest -v
+          coverage xml
+          coverage html
+          coverage report --fail-under=70
+          bash scripts/test-replicas
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: '3.12'
-      - run: python -m unittest -v
+          name: couverture
+          path: |
+            coverage.xml
+            htmlcov/
+      - name: Infrastructure et alertes
+        run: |
+          terraform -chdir=infra fmt -check -recursive
+          terraform -chdir=infra init -backend=false
+          terraform -chdir=infra validate
+          ansible-playbook --syntax-check -i localhost, ansible/site.yml
+          helm lint chart
+          for ns in dev recette production; do helm template atlas chart -n "$ns" >/dev/null; done
+          docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring:/rules:ro" -w /rules prom/prometheus:v3.2.1 test rules tests.yml
       - run: docker build -t atlas-market .
-      - run: |
+      - name: Vérifier les dépendances et l’image
+        run: |
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.62.1 fs --scanners vuln --severity CRITICAL --exit-code 1 /src
+          docker save -o /tmp/atlas.tar atlas-market
+          docker run --rm -v /tmp/atlas.tar:/atlas.tar:ro aquasec/trivy:0.62.1 image --input /atlas.tar --severity CRITICAL --exit-code 1
+      - name: Parcours utilisateur
+        run: |
           docker run -d -p 127.0.0.1:3091:8000 atlas-market
-          pip install playwright==1.51.0
           python -m playwright install --with-deps chromium
           python demo.py
-      - name: Publier sur Docker Hub
+      - name: Docker Hub
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
-          USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          USERNAME: ${{ vars.DOCKER_USERNAME }}
           TOKEN: ${{ secrets.DOCKER_TOKEN }}
         run: |
           echo "$TOKEN" | docker login -u "$USERNAME" --password-stdin
           docker tag atlas-market "$USERNAME/atlas-market:$GITHUB_SHA"
-          docker tag atlas-market "$USERNAME/atlas-market:latest"
           docker push "$USERNAME/atlas-market:$GITHUB_SHA"
-          docker push "$USERNAME/atlas-market:latest"
+  recette:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+    with: {target: recette}
+    secrets: inherit

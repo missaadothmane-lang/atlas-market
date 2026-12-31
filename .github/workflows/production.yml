@@ -1,0 +1,26 @@
+name: Promotion manuelle
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Saisir PRODUCTION après validation de la recette sur main"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  approval:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'PRODUCTION'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Exiger une recette réussie pour le même commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/market.yml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&status=success" --jq '.total_count')
+          test "$count" -ge 1
+  production:
+    needs: approval
+    uses: ./.github/workflows/release.yml
+    with: {target: production}
+    secrets: inherit

@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update
+helm repo add grafana https://grafana.github.io/helm-charts --force-update
+kubectl create ns monitoring --dry-run=client -o yaml | kubectl apply -f -
+k(){ kubectl -n monitoring "$@"; }
+k create secret generic atlas-slack --from-file=url="$SLACK_FILE" --dry-run=client -o yaml | k apply -f -
+install_chart(){ helm upgrade --install "$1" "$2" -n monitoring --version "$3" -f "monitoring/$4.yaml" --wait --timeout 12m; }
+install_chart watch prometheus-community/kube-prometheus-stack 72.6.2 stack
+install_chart loki grafana/loki 6.30.1 loki
+install_chart alloy grafana/alloy 1.0.1 alloy
+k create configmap atlas-dashboard --from-file=atlas.json=monitoring/dashboard.json --dry-run=client -o yaml | k apply -f -
+k label configmap atlas-dashboard grafana_dashboard=1 --overwrite
+{
+  printf 'apiVersion: monitoring.coreos.com/v1\nkind: PrometheusRule\nmetadata: {name: atlas}\nspec:\n'
+  sed 's/^/  /' monitoring/rules.yml
+} | k apply -f -

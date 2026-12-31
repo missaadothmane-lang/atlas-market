@@ -1,0 +1,16 @@
+groups:
+  - name: atlas
+    interval: 15s
+    rules:
+      - alert: AtlasIndisponible
+        expr: (max by (namespace) (up{namespace=~"dev|recette|production",pod=~"atlas-.*"}) == 0) or (kube_deployment_status_replicas_available{deployment="atlas"} == 0)
+        for: 1m
+        labels: {severity: critical}
+      - alert: AtlasLent
+        expr: histogram_quantile(0.95, sum by (le,namespace) (rate(atlas_seconds_bucket[2m]))) > 0.3
+        for: 1m
+        labels: {severity: warning}
+      - alert: AtlasErreurs
+        expr: sum by(namespace)(rate(atlas_requests_total{status=~"5.."}[2m])) / sum by(namespace)(rate(atlas_requests_total[2m])) > 0.05
+        for: 1m
+        labels: {severity: critical}

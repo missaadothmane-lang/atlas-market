@@ -1,0 +1,31 @@
+name: Déploiement
+on:
+  workflow_call:
+    inputs:
+      target: {type: string, required: true}
+permissions:
+  contents: read
+jobs:
+  deploy:
+    environment: ${{ inputs.target }}
+    concurrency: atlas-${{ inputs.target }}
+    runs-on: [self-hosted, linux, atlas]
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Déployer et vérifier
+        env:
+          NS: ${{ inputs.target }}
+          DOMAIN: ${{ vars.DOMAIN }}
+          ATLAS_IP: ${{ vars.ATLAS_IP }}
+          IMAGE: ${{ vars.DOCKER_USERNAME }}/atlas-market:${{ github.sha }}
+          CONFIG: ${{ secrets.KUBE_CONFIG_B64 }}
+          CA: ${{ secrets.CA_B64 }}
+        run: |
+          set -eu
+          umask 077
+          export KUBECONFIG="$(mktemp)" CA_FILE="$(mktemp)"
+          trap 'rm -f "$KUBECONFIG" "$CA_FILE"' EXIT
+          echo "$CONFIG" | base64 -d > "$KUBECONFIG"
+          echo "$CA" | base64 -d > "$CA_FILE"
+          bash scripts/deploy "$NS"

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+python -m compileall -q ./*.py
+python -m coverage run --source=app -m unittest
+python -m coverage report --fail-under=70
+ruff check --select E9,F63,F7,F82 ./*.py
+bandit -ll app.py
+bash scripts/test-replicas
+helm lint chart
+for ns in dev recette production; do helm template atlas chart -n "$ns" >/dev/null; done
+ansible-playbook --syntax-check -i localhost, ansible/site.yml
+terraform -chdir=infra fmt -check -recursive
+terraform -chdir=infra init -backend=false
+terraform -chdir=infra validate
+docker run --rm --entrypoint /bin/promtool -v "$PWD/monitoring:/rules:ro" -w /rules prom/prometheus:v3.2.1 test rules tests.yml
